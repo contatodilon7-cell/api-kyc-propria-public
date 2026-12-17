@@ -50,14 +50,14 @@ async function run() {
 
     const h = await fetch(`${BASE}/health`).then((r) => r.json());
     assert.equal(h.ok, true);
-    assert.equal(h.versao, "3.0.0");
+    assert.equal(h.versao, "3.2.0");
     assert.match(h.motor, /SQLite WAL/);
     assert.equal(h.niveis.length, 3);
 
     const docs = await fetch(`${BASE}/docs`).then((r) => r.json());
     assert.equal(docs.openapi, "3.0.3");
     assert.ok(docs.paths["/buscar/telefone/{numero}"]);
-    console.log("OK [1] GET /health (v3.0.0 SQLite WAL + 3 niveis) e GET /docs (OpenAPI)");
+    console.log("OK [1] GET /health (v3.2.0 SQLite WAL + providers + 3 niveis) e GET /docs (OpenAPI)");
 
     const cpf1 = makeCpf("529982247");
     const cpf2 = makeCpf("111444777");
@@ -187,7 +187,7 @@ async function run() {
     assert.ok(n3.dados.parentes.length >= 1);
     console.log("OK [9] Tres niveis de CPF (N1 basico, N2 contato/renda/score, N3 tudo 360)");
 
-    console.log("\nTodos os 9 testes da api-kyc-propria v3.0.0 passaram.");
+    console.log("\nTodos os testes da api-kyc-propria v3.2.0 passaram.");
   } finally {
     proc.kill("SIGTERM");
     await new Promise((r) => {

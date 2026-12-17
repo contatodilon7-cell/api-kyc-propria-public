@@ -104,11 +104,14 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === "GET" && pathname === "/health") {
+    const { listConfiguredProviders } = await import("./lib/providers.js");
     return sendJson(res, 200, {
       ok: true,
       servico: "api-kyc-propria",
-      versao: "3.1.0",
-      auto_synth: String(process.env.KYC_AUTO_SYNTH || "1").trim() !== "0",
+      versao: "3.2.0",
+      auto_synth: String(process.env.KYC_AUTO_SYNTH || "0").trim() === "1",
+      provider_on_miss: String(process.env.KYC_PROVIDER_ON_MISS || "1").trim() !== "0",
+      providers: listConfiguredProviders(),
       auth_ativa: Boolean(API_KEY),
       ...getStats(),
       niveis: listNiveis(),
@@ -143,8 +146,12 @@ const server = http.createServer(async (req, res) => {
       const nivelMatch = rest.match(/^([^/]+)\/nivel\/(\d+)$/);
       const cpf = nivelMatch ? nivelMatch[1] : rest.split("/")[0];
       const nivel = parseNivel(nivelMatch ? nivelMatch[2] : (url.searchParams.get("nivel") || "3"));
-      const r = getFullProfileByCpf(cpf, { nivel });
-      return finish(r.status, r.ok ? { ok: true, dados: r.dados } : { ok: false, erro: r.erro }, cpf);
+      const nasc = url.searchParams.get("nasc") || url.searchParams.get("data_nascimento") || null;
+      const r = await getFullProfileByCpf(cpf, { nivel, dataNascimento: nasc });
+      if (!r.ok) {
+        return finish(r.status, { ok: false, erro: r.erro, providers: r.providers || undefined }, cpf);
+      }
+      return finish(200, { ok: true, dados: r.dados }, cpf);
     }
 
     if (req.method === "GET" && pathname === "/buscar/nome") {
@@ -182,7 +189,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "POST" && pathname === "/lote") {
       const body = await readBody(req);
-      const r = batchLookupCpf(body?.cpfs || body?.itens || [], { nivel: parseNivel(body?.nivel || 3) });
+      const r = await batchLookupCpf(body?.cpfs || body?.itens || [], { nivel: parseNivel(body?.nivel || 3) });
       return finish(r.status, r.ok ? { ok: true, dados: r.dados } : { ok: false, erro: r.erro }, "lote");
     }
 
@@ -200,7 +207,7 @@ const server = http.createServer(async (req, res) => {
       if (body._rawText) return finish(400, { ok: false, erro: "JSON invalido." });
       const r = upsertRecord(body);
       if (!r.ok) return finish(400, { ok: false, erro: r.erro });
-      const full = getFullProfileByCpf(r.cpf);
+      const full = await getFullProfileByCpf(r.cpf);
       return finish(201, { ok: true, dados: full.dados }, r.cpf);
     }
 
@@ -234,6 +241,6 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, HOST, () => {
   const seed = seedDemoIfEmpty();
-  console.log(`api-kyc-propria v3.1.0 (SQLite WAL + 3 niveis + auto-synth) ouvindo em http://${HOST}:${PORT}`);
+  console.log(`api-kyc-propria v3.2.0 (SQLite WAL + 3 niveis + providers on miss) ouvindo em http://${HOST}:${PORT}`);
   console.log(`seed-demo: ${JSON.stringify(seed)}`);
 });
