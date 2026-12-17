@@ -17,6 +17,7 @@ import {
 } from "./lib/db.js";
 import { listNiveis, parseNivel } from "./lib/niveis.js";
 import { buildOpenApiSpec } from "./lib/openapi.js";
+import { seedDemoIfEmpty } from "./lib/seed-demo.js";
 
 const PORT = Number(process.env.PORT || 3855);
 const HOST = process.env.HOST || "0.0.0.0";
@@ -106,7 +107,8 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, {
       ok: true,
       servico: "api-kyc-propria",
-      versao: "3.0.0",
+      versao: "3.1.0",
+      auto_synth: String(process.env.KYC_AUTO_SYNTH || "1").trim() !== "0",
       auth_ativa: Boolean(API_KEY),
       ...getStats(),
       niveis: listNiveis(),
@@ -231,5 +233,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`api-kyc-propria v3.0.0 (SQLite WAL + 3 niveis) ouvindo em http://${HOST}:${PORT}`);
+  const seed = seedDemoIfEmpty();
+  console.log(`api-kyc-propria v3.1.0 (SQLite WAL + 3 niveis + auto-synth) ouvindo em http://${HOST}:${PORT}`);
+  console.log(`seed-demo: ${JSON.stringify(seed)}`);
 });

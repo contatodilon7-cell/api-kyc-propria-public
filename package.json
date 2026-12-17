@@ -1,9 +1,9 @@
 {
   "name": "api-kyc-propria",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": true,
   "type": "module",
-  "description": "API REST propria de cadastro e KYC com 3 niveis de CPF, SQLite WAL, buscas reversas e lote",
+  "description": "API REST propria de cadastro e KYC com 3 niveis de CPF, auto-synth para qualquer CPF valido, SQLite WAL, buscas reversas e lote",
   "scripts": {
     "start": "node --no-warnings server.js",
     "test": "node --no-warnings test.mjs"
